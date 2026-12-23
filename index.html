@@ -1,23 +1,56 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="fa" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Footsoot</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071b16"><title>Footsoot | مسابقه زنده</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-body {
-  background: #123D55;
-  color: white;
-  font-family: Arial;
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  margin: 0;
+:root{color-scheme:dark;--bg:#07130f;--panel:#10231b;--line:#ffffff30;--muted:#a9c5b5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#163a29,#07130f 65%);color:#fff;font-family:Tahoma,Arial,sans-serif;min-height:100vh;padding:14px}
+.wrap{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 14px}.brand{font-weight:900;font-size:19px}.live{font-size:12px;color:#8cffb5}.score{background:#10231b;border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center;margin-bottom:12px}.teams{display:flex;align-items:center;justify-content:space-around;gap:8px}.team{font-size:14px;font-weight:bold;max-width:38%;overflow-wrap:anywhere}.digits{font-size:32px;font-weight:900;direction:ltr;white-space:nowrap}.minute{color:#a9c5b5;font-size:12px;margin-top:7px}
+.pitch{position:relative;width:100%;aspect-ratio:1.55;border:3px solid #d6f3dd;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(90deg,#17653b 0%,#17653b 12.5%,#1b7042 12.5%,#1b7042 25%);box-shadow:0 12px 35px #0008}
+.pitch:before{content:"";position:absolute;inset:5%;border:2px solid #d6f3ddbb;border-radius:2px}.midline{position:absolute;top:5%;bottom:5%;left:50%;border-left:2px solid #d6f3ddbb}.circle{position:absolute;width:22%;aspect-ratio:1;border:2px solid #d6f3ddbb;border-radius:50%;left:39%;top:39%}.boxarea{position:absolute;top:26%;height:48%;width:13%;border:2px solid #d6f3ddbb}.boxarea.left{left:5%}.boxarea.right{right:5%}.goal{position:absolute;top:39%;height:22%;width:3%;border:2px solid #fff}.goal.left{left:0}.goal.right{right:0}
+.player{position:absolute;width:clamp(20px,4.6vw,29px);height:clamp(20px,4.6vw,29px);border:2px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:bold;transform:translate(-50%,-50%);transition:left 1.15s cubic-bezier(.2,.7,.2,1),top 1.15s cubic-bezier(.2,.7,.2,1),opacity .3s;box-shadow:0 2px 7px #0008;z-index:3}.a{background:#e84c4c}.b{background:#286be5}.player.out{opacity:.2}.ball{position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid #1b1b1b;transform:translate(-50%,-50%);z-index:5;transition:left .85s ease,top .85s ease;box-shadow:0 1px 5px #000}.events{margin-top:13px;background:#10231b;border:1px solid var(--line);border-radius:16px;padding:13px}.events h3{margin:0 0 9px;font-size:14px}.event{font-size:12px;color:#d7e8dd;padding:7px 0;border-top:1px solid #ffffff18;line-height:1.7}.empty{padding:42px 12px;text-align:center;color:#e6f4ea;background:#10231b;border:1px solid var(--line);border-radius:18px;margin-top:35px}.hint{text-align:center;color:var(--muted);font-size:11px;margin:12px 0}.error{color:#ffb6b6}
+</style></head>
+<body><main class="wrap"><div class="top"><div class="brand">⚽ FOOTSOOT</div><div class="live">● پخش زنده</div></div><section id="app"><div class="empty">در حال اتصال به مسابقه…</div></section><div class="hint" id="hint">نمایش زنده مسابقه فقط برای دو مربی همان بازی فعال است.</div></main>
+<script>
+// آدرس عمومی HTTPS تونل/سرور پایتون را اینجا قرار بده؛ انتهای آدرس اسلش نداشته باشد.
+const API_BASE = "https://YOUR-HTTPS-TUNNEL-URL";
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showMessage(msg, cls='') { app.innerHTML = `<div class="empty ${cls}">${esc(msg)}</div>`; }
+function draw(m) {
+ const pitch = `<div class="pitch" id="pitch"><div class="midline"></div><div class="circle"></div><div class="boxarea left"></div><div class="boxarea right"></div><div class="goal left"></div><div class="goal right"></div><div id="tokens"></div><div class="ball" id="ball"></div></div>`;
+ app.innerHTML = `<section class="score"><div class="teams"><div class="team">${esc(m.teams[0])}</div><div class="digits">${m.score[0]} - ${m.score[1]}</div><div class="team">${esc(m.teams[1])}</div></div><div class="minute">دقیقه ${m.minute} · ${esc(m.status==='break'?'بین دو نیمه':m.status==='pre'?'در انتظار شروع':m.status==='done'?'پایان':'در جریان')}</div></section>${pitch}<section class="events"><h3>📣 اتفاقات اخیر</h3>${(m.events||[]).length?(m.events).map(e=>`<div class="event">${esc(e)}</div>`).join(''):'<div class="event">هنوز اتفاقی ثبت نشده است.</div>'}</section>`;
+ updatePositions(m);
 }
-h1 { font-size: 55px; }
-</style>
-</head>
-<body>
-<h1>Footsoot</h1>
-</body>
-</html>
+function updatePositions(m) {
+ const root=document.getElementById('tokens'); if(!root)return;
+ const list=[...(m.players?.[0]||[]),...(m.players?.[1]||[])];
+ const existing=new Map([...root.children].map(el=>[el.dataset.key,el]));
+ list.forEach((p,i)=>{const key=`${p.team}-${p.number}`;let el=existing.get(key);if(!el){el=document.createElement('div');el.className='player '+(p.team===0?'a':'b');el.dataset.key=key;el.textContent=p.number;root.appendChild(el)}existing.delete(key);el.style.left=p.x+'%';el.style.top=p.y+'%';el.classList.toggle('out',!!p.out)});
+ existing.forEach(el=>el.remove());
+ const ball=document.getElementById('ball');if(ball){ball.style.left=m.ball.x+'%';ball.style.top=m.ball.y+'%'}
+}
+let first=true;
+async function refresh(){
+ if(!tg?.initData){showMessage('این صفحه را فقط از دکمه داخل ربات تلگرام باز کن.','error');return;}
+ if(API_BASE.includes('YOUR-HTTPS-TUNNEL-URL')){showMessage('آدرس HTTPS سرور بازی هنوز در index.html تنظیم نشده است.','error');return;}
+ try{
+  const r=await fetch(API_BASE+'/api/match?initData='+encodeURIComponent(tg.initData),{cache:'no-store'});
+  const d=await r.json();
+  if(!d.ok){showMessage(d.message||'مسابقه‌ای وجود ندارد');return;}
+  if(first){draw(d.match);first=false;}else{
+   const m=d.match, digits=document.querySelector('.digits'), teams=document.querySelectorAll('.team'), minute=document.querySelector('.minute');
+   if(!digits){draw(m);return;} digits.textContent=`${m.score[0]} - ${m.score[1]}`;
+   teams[0].textContent=m.teams[0];teams[1].textContent=m.teams[1];
+   minute.textContent=`دقیقه ${m.minute} · ${m.status==='break'?'بین دو نیمه':m.status==='pre'?'در انتظار شروع':m.status==='done'?'پایان':'در جریان'}`;
+   updatePositions(m);
+   const ev=document.querySelector('.events');if(ev)ev.innerHTML='<h3>📣 اتفاقات اخیر</h3>'+((m.events||[]).length?m.events.map(e=>`<div class="event">${esc(e)}</div>`).join(''):'<div class="event">هنوز اتفاقی ثبت نشده است.</div>');
+  }
+ }catch(e){if(first)showMessage('اتصال به سرور مسابقه برقرار نشد. سرور پایتون و تونل HTTPS را روشن کن.','error');}
+}
+refresh();setInterval(refresh,1300);
+</script></body></html>
